@@ -80,6 +80,24 @@ tesserax --model ./models/qwen3.8-27b-exlr8-bit235 serve \
 
 With the default download, `dense/exlr8-extra-vision.safetensors` is in the model directory and `tesserax` (`v0.4.16+`) loads the native BF16 `VisionTower` automatically, so `/v1/chat/completions` accepts multimodal `image_url` inputs. `--vision-path <file>` points at a sidecar stored elsewhere. Note: `tesserax --recipe` / `--model hf:...` (the built-in Hub fetch) skips tower files in `v0.4.16`, so it serves text only; use `hf download` as shown to get vision.
 
+### 4. Chat with it in a Mac app
+
+Use a light chat app that talks to an OpenAI-compatible server. We tested [OpenClient](https://github.com/artcc/openclient-llm) `1.7.60`, a free, open-source, native macOS app, on the same Mac mini.
+
+1. Start the server (step 3).
+2. In OpenClient, set the server URL to `http://127.0.0.1:8100/v1`. Leave the API key empty unless you started `tesserax` with `--api-key`. Click **Test Connection**. The app lists `qwen3.8-27b`.
+3. **Turn on vision for the model.** OpenClient guesses capabilities from the model name and marks `qwen3.8-27b` as text only. In that mode the app keeps an attached photo in the chat but does not send it, and the model replies that it cannot see an image. To fix it: open **Models**, click the info button on `qwen3.8-27b`, turn off automatic capabilities, switch on **Vision** (and **Thinking**), then click **Done**.
+4. Start a new chat. Attach a photo with **+ → Image File…**.
+
+What one real session on this setup looked like (recorded Nov 30, 2026: `tesserax` `v0.4.16`, the flags in step 3, thinking on). Video: [`media/openclient-session-4x3.mp4`](media/openclient-session-4x3.mp4).
+
+| Request | First words after send | Done after send |
+|---|---:|---:|
+| Coding question (palindrome function) | `19 s` | `25 s` |
+| Photo + "What objects are on this desk?" (`1,141`-token prompt with the image; all 5 objects named correctly) | `65 s` (image read `31.5 s`, then thinking) | `76 s` |
+
+Prompt reading runs at about `50 tok/s` on this Mac. Apps and agent harnesses that send a long system prompt with every turn are slow here: one that sent about `17,000` tokens per turn took `5 min 43 s` to answer a one-line message. A light chat app with a short prompt starts answering in seconds.
+
 ---
 
 ## Verified Results (Stock 24 GB Apple M4 Mac mini)
