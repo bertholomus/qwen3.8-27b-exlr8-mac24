@@ -6,7 +6,9 @@ set -euo pipefail
 #   MODEL_DIR  local directory holding the bit235 weights
 #   HOST       bind host (default: 127.0.0.1)
 #   PORT       OpenAI API port (default: 8100)
-#   TESSERAX   path to tesserax binary (default: tesserax on PATH)
+#   TESSERAX   path to tesserax binary (default: tesserax on PATH, v0.4.16+)
+#   Vision is on by default: tesserax loads dense/exlr8-extra-vision.safetensors from MODEL_DIR.
+#   --vision-path <file> points at a sidecar stored elsewhere.
 
 MODEL_DIR="${MODEL_DIR:-./models/qwen3.8-27b-exlr8-bit235}"
 HOST="${HOST:-127.0.0.1}"

@@ -2,10 +2,10 @@
 
 Run the full dense **27B** [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) model natively on a **24 GB Apple M4 Mac mini** (or any 24 GB+ Apple Silicon Mac) with [Tessera](https://github.com/kindlingai/tessera) Metal:
 
-- **Full `262,144`-token context window** and **`4` concurrent request slots** (`tesserax size`: `18.92 GB <= 19.07 GB`, `fits: true`, `10 GB` live resident text-only / `12 GB` with vision)
-- **`13.27 GB` text + MTP download** (`bit235` EXLR8 trellis quant across all 400 dense linears, `2.350` avg bpw; **`KLD 0.1216`**, **`PPL 5.7219`**, **`83.51%` top-1 agreement** vs BF16)
+- **Full `262,144`-token context window** and **`4` concurrent request slots** (`12 GB` live resident with vision, `10 GB` text-only)
+- **`14.21 GB` download with vision** (`13.27 GB` text + MTP; `bit235` EXLR8 trellis quant across all 400 dense linears, `2.350` avg bpw; **`KLD 0.1216`**, **`PPL 5.7219`**, **`83.51%` top-1 agreement** vs BF16)
 - **Lossless headless 1-layer MTP speculative decoding** (`--mtp 7 --spec-adaptive`) with adaptive `DraftVocab` — up to **`18.62 tok/s`** solo JSON, **`15.27–18.74 tok/s`** solo code, **`16.53 tok/s`** solo math, and **`24.34 tok/s`** 4-stream aggregate decode
-- **Optional native BF16 Vision (`VisionKind::Qwen35`)** via an `896 MiB` sidecar (`dense/exlr8-extra-vision.safetensors`) with 3D interleaved partial M-RoPE (`mrope_section = [11, 11, 10]`), sharing the same `tesserax` server alongside MTP
+- **Native BF16 Vision on by default (`VisionKind::Qwen35`)** via an `896 MiB` sidecar (`dense/exlr8-extra-vision.safetensors`) with 3D interleaved partial M-RoPE (`mrope_section = [11, 11, 10]`), sharing the same `tesserax` server alongside MTP
 
 ---
 
@@ -26,32 +26,25 @@ Run the full dense **27B** [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B
 
 ### 1. Install or build Tessera (`tesserax`)
 
-- **Text + MTP (`v0.4.15` or newer):** install `tesserax` from [kindlingai/tessera releases](https://github.com/kindlingai/tessera/releases), or build from source on Apple Silicon:
+- **`v0.4.16` or newer (vision is on by default):** install `tesserax` from [kindlingai/tessera releases](https://github.com/kindlingai/tessera/releases), or build from source on Apple Silicon:
   ```bash
   git clone https://github.com/kindlingai/tessera.git
   cd tessera
   cargo build --release --features metal --bin tesserax
   ```
-- **With Vision (`VisionKind::Qwen35`):** build from `kindlingai/tessera` `main` (commit `7a989a7d` / PR `#1377` or `v0.4.16+`).
+- Native vision (`VisionKind::Qwen35`, PR `#1377`) ships in `v0.4.16`. `v0.4.15` runs text + MTP only.
 
 ### 2. Download weights
 
-**Text + MTP only (`13.27 GB`):**
-
-```bash
-hf download bertholomus/Qwen3.8-27B-exlr8-bit235 \
-  --revision 213f947a61f7406cfea1c11027239fa823d326bf \
-  --exclude "dense/exlr8-extra-vision.safetensors" \
-  --local-dir ./models/qwen3.8-27b-exlr8-bit235
-```
-
-**Text + MTP + Vision (`14.21 GB`, adds `896 MiB` BF16 vision shard):**
+**Default, with vision (`14.21 GB`):**
 
 ```bash
 hf download bertholomus/Qwen3.8-27B-exlr8-bit235 \
   --revision 213f947a61f7406cfea1c11027239fa823d326bf \
   --local-dir ./models/qwen3.8-27b-exlr8-bit235
 ```
+
+**Text + MTP only (`13.27 GB`):** add `--exclude "dense/exlr8-extra-vision.safetensors"`.
 
 > Both repos are byte-for-byte identical. You can substitute `kindlingai/qwen3.8-27b-exlr8-bit235` at revision `1ec7bc566c458e88695bd7f11e5b3463c5b67d06`.
 
@@ -63,7 +56,7 @@ Using the included launcher script (OpenAI-compatible API on `http://127.0.0.1:8
 ./serve.sh --model-dir ./models/qwen3.8-27b-exlr8-bit235
 ```
 
-Or directly via `tesserax --recipe`:
+Or directly via `tesserax --recipe` (text only, see the note below):
 
 ```bash
 tesserax --recipe ./recipe.toml
@@ -85,7 +78,7 @@ tesserax --model ./models/qwen3.8-27b-exlr8-bit235 serve \
   --mtp 7 --spec-adaptive
 ```
 
-When `dense/exlr8-extra-vision.safetensors` is present in the model directory (or passed with `--vision-path` / `./serve.sh --vision`), `tesserax` automatically loads the native BF16 `VisionTower` and accepts multimodal `image_url` inputs on `/v1/chat/completions`.
+With the default download, `dense/exlr8-extra-vision.safetensors` is in the model directory and `tesserax` (`v0.4.16+`) loads the native BF16 `VisionTower` automatically, so `/v1/chat/completions` accepts multimodal `image_url` inputs. `--vision-path <file>` points at a sidecar stored elsewhere. Note: `tesserax --recipe` / `--model hf:...` (the built-in Hub fetch) skips tower files in `v0.4.16`, so it serves text only; use `hf download` as shown to get vision.
 
 ---
 
@@ -135,9 +128,9 @@ All decode numbers below are **streaming pure-decode tok/s** (`(completion_token
 ### Memory Budget (`tesserax size`)
 
 - **Model weights (`bit235`, 400 dense linears + `int4_g32` head + MTP):** `13.27 GB` on disk
-- **Optional BF16 vision sidecar:** `+896 MiB` (`939,393,024` bytes, SHA-256 `d188e2064964e2bd333c9ebc7f4a15fc9fbf18ce67ab6dbcd150b830272dae6a`)
-- **`tesserax size` budget (262K ctx, FP8 KV, 4 slots):** **`18.92 GB <= 19.07 GB` (`fits: true`)**
-- **Measured live Metal footprint:** **`10 GB`** text-only, **`12 GB`** with vision tower loaded
+- **BF16 vision sidecar (default):** `+896 MiB` (`939,393,024` bytes, SHA-256 `d188e2064964e2bd333c9ebc7f4a15fc9fbf18ce67ab6dbcd150b830272dae6a`)
+- **`tesserax size` budget (262K ctx, FP8 KV, 4 slots; text + MTP, the vision tower is not counted):** **`18.92 GB <= 19.07 GB` (`fits: true`)**
+- **Measured live Metal footprint:** **`12 GB`** with the vision tower (default), **`10 GB`** text-only
 
 ---
 
