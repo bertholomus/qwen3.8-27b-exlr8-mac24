@@ -18,6 +18,7 @@ Run the full dense **27B** [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B
 | Tessera engine (text + MTP) | [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.4.15` | `f185ccbb5bd083338d9e7685a0a4f25df7001ee1` (`#1340`, `#1341` merged) |
 | Tessera engine (+ native vision) | [kindlingai/tessera#1377](https://github.com/kindlingai/tessera/pull/1377) (`main` / `v0.4.16+`) | `7a989a7d87b159d9df0066b5136c9011e2e5302e` (merged) |
 | Tessera model catalog | [kindlingai/tessera-models#1](https://github.com/kindlingai/tessera-models/pull/1) | `qwen3.8-27b/exlr8-bit235.toml` |
+| KindlingAI recipes | [kindlingai/recipes#53](https://github.com/kindlingai/recipes/pull/53) | `qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera` |
 
 ---
 
