@@ -1,0 +1,39 @@
+load qwen3.8-27b
+listening on 127.0.0.1:18094
+read model
+mtp
+compile
+weights
+target
+compile
+weights
+metal Apple M4: loaded target + mtp (layer 64, depth 7, slots 4) in 11.7 s
+check lowering
+lowering (rows=1): on fast path (2536 ops, est 145.87 ms)
+lowering (rows=32): on fast path (2215 ops, est 180.77 ms)
+lowering (prefill rows=512): on fast path (2216 ops, est 739.67 ms)
+warm plans
+warm prefill 512
+warm prefill 256
+warm prefill 128
+warm prefill 64
+warm prefill 48
+warm prefill 32
+warm decode 1
+warm decode 2
+warm decode 4
+warm decode 3
+warm decode 5
+warm decode 6
+warm decode 7
+warm decode 8
+warm decode 10
+warm decode 12
+warm decode 14
+warm decode 16
+warm decode 20
+warm decode 24
+warm decode 32
+warm mtp
+vision tower
+ready: qwen3.8-27b in 21.8 s
