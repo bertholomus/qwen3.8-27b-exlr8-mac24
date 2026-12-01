@@ -30,7 +30,7 @@ Run the full dense **27B** [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B
   ```bash
   git clone https://github.com/kindlingai/tessera.git
   cd tessera
-  cargo build --release --features metal --bin tesserax
+  cargo build --release --bin tesserax
   ```
 - Native vision (`VisionKind::Qwen35`, PR `#1377`) ships in `v0.4.16`. `v0.4.15` runs text + MTP only.
 
